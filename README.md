@@ -102,19 +102,26 @@ mosquitto_sub -h mqtt1.iitcourse.ch -u <user> -P <password> \
   -t reserves/babanango/uplink -v
 ```
 
-### Deployment on Kubernetes
+### Deployment on virtual machines
 
-Per broker: a Deployment with 1 replica (a second replica would publish
-the same positions twice), a Secret with the account, a ClusterIP Service
-on port 1883, and a TCP probe on port 1883. The image runs as user 10001
-and needs no volume.
+One VM per broker, each with its own static public IP address: all three
+listen on port 1883, and the students' network policies allow the brokers
+by IP address, so the addresses must not change.
 
-All three brokers listen on port 1883 and MQTT has no host name in its
-protocol (without TLS), so each broker needs its own IP address. With the
-Gateway API: one Gateway per broker, each with a TCP listener on port
-1883 and its own address, and a `TCPRoute` (experimental channel of the
-Gateway API) to the broker's Service. The three addresses must stay the
-same: the students' network policies allow the brokers by IP address.
+On each VM, with Docker and the Compose plugin installed:
+
+```bash
+mkdir rhino-broker && cd rhino-broker
+# copy mqtt-broker/compose.yaml and mqtt-broker/.env.example here
+cp .env.example .env    # set MQTT_USERNAME, MQTT_PASSWORD, and RATE:
+                        # 1 on mqtt1, 20 on mqtt2, 100 on mqtt3
+docker compose up -d
+docker compose logs -f  # logins, subscriptions, messages per minute
+```
+
+The firewall must allow TCP port 1883 from anywhere. Never run two
+brokers with the same data on one topic: a student would get each
+position twice. To update: `docker compose pull && docker compose up -d`.
 
 ## Data generator
 

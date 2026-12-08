@@ -1,0 +1,25 @@
+# One rhino MQTT broker per VM: mqtt1, mqtt2 and mqtt3.iitcourse.ch.
+# Copy this file and .env.example (as .env) to the VM, set the account
+# and RATE in .env (1, 20 or 100), then: docker compose up -d
+services:
+  broker:
+    image: ghcr.io/heigvd-course-iit/rhino-mqtt-broker:1.0
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:?set MQTT_USERNAME in .env}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?set MQTT_PASSWORD in .env}
+      RATE: ${RATE:-1}
+    healthcheck:
+      # the broker accepts TCP connections on port 1883
+      test: ["CMD", "python", "-c",
+             "import socket; socket.create_connection(('localhost', 1883), 2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
