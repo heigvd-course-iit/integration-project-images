@@ -31,6 +31,7 @@ import json
 import logging
 import os
 import pathlib
+import secrets
 import signal
 import struct
 from datetime import datetime, timezone
@@ -270,6 +271,8 @@ class Client:
         if not self.id and not flags & 0x02:
             self.reply(packet(CONNACK, 0, bytes([0, 2])))
             return False
+        if not self.id:                     # e.g. mosquitto_sub: the
+            self.id = "auto-" + secrets.token_hex(4)    # broker names it
         if not (hmac.compare_digest(user.encode(), USERNAME.encode())
                 and hmac.compare_digest(password, PASSWORD.encode())):
             log.warning("%s: refused: wrong user name or password (user "
